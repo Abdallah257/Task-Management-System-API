@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Task;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+class TaskOverdueNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public Task $task)
+    {
+    }
+
+    public function via(object $notifiable): array
+    {
+        return ['database'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject('Overdue Task Alert: ' . $this->task->title)
+            ->greeting('Hello ' . $notifiable->name . ',')
+            ->line('Your task "' . $this->task->title . '" in project "' . $this->task->project->name . '" is past its due date.')
+            ->line('Due Date: ' . $this->task->due_date?->format('Y-m-d H:i'))
+            ->line('Please review and update the task status as soon as possible.');
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'task_id' => $this->task->id,
+            'title' => $this->task->title,
+            'project_id' => $this->task->project_id,
+            'due_date' => $this->task->due_date?->toIso8601String(),
+            'message' => 'Task "' . $this->task->title . '" is overdue.',
+        ];
+    }
+}
